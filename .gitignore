@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+# Generated proto stubs (regenerate with scripts/gen_proto.sh)
+proto/search_pb2.py
+proto/search_pb2_grpc.py
+# Local data and results
+data/
+results/
+*.log
+.DS_Store

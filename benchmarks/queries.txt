@@ -1,0 +1,20 @@
+distributed systems
+cloud computing
+machine learning algorithms
+kubernetes container orchestration
+database indexing
+apache kafka streaming
+information retrieval
+nearest neighbor search
+map reduce framework
+natural language processing
+inverted index construction
+vector embeddings
+approximate nearest neighbour
+tf idf weighting
+search engine architecture
+graph neural networks
+distributed consensus
+paxos raft protocol
+micro service architecture
+data partitioning strategies

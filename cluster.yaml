@@ -1,0 +1,24 @@
+# cluster.yaml — edit per-deployment.
+# Replace hosts with your Jetstream2 VM private IPs.
+coordinator_host: 10.0.0.10
+coordinator_grpc_port: 50050
+coordinator_rest_port: 8000
+
+kafka_bootstrap: 10.0.0.10:9092
+kafka_topic: documents
+
+workers:
+  - shard_id: 0
+    host: 10.0.0.11
+    port: 50051
+  - shard_id: 1
+    host: 10.0.0.12
+    port: 50051
+  - shard_id: 2
+    host: 10.0.0.13
+    port: 50051
+
+vector_dim: 256
+max_vocab_size: 50000
+tokenizer_min_len: 2
+tokenizer_max_len: 30

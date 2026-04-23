@@ -1,0 +1,100 @@
+// proto/search.proto
+// Locked interface between coordinator and workers.
+// Any change here must be coordinated across all three leads.
+syntax = "proto3";
+package search;
+
+service Worker {
+  // --- Indexing (used by Kafka consumer and batch loader) ---
+  rpc IndexDocument(IndexRequest) returns (IndexResponse);
+  rpc IndexBatch(IndexBatchRequest) returns (IndexBatchResponse);
+
+  // --- Querying ---
+  rpc KeywordSearch(KeywordQuery) returns (ShardResults);
+  rpc VectorSearch(VectorQuery) returns (ShardResults);
+
+  // --- Global IDF coordination (Part 3 needs this) ---
+  rpc GetDocumentFrequencies(DFRequest) returns (DFResponse);
+  rpc SetGlobalIDF(IDFUpdate) returns (Ack);
+
+  // --- Vector index lifecycle ---
+  rpc BuildVectorIndex(BuildRequest) returns (Ack);
+
+  // --- Admin ---
+  rpc Stats(Empty) returns (WorkerStats);
+  rpc Flush(Empty) returns (Ack);
+}
+
+message Empty {}
+message Ack {
+  bool ok = 1;
+  string message = 2;
+}
+
+// A document. `text` is raw text; the worker tokenizes it.
+message IndexRequest {
+  string doc_id = 1;
+  string text = 2;
+  // Optional precomputed tokens — skips tokenization if provided
+  repeated string tokens = 3;
+}
+message IndexResponse { bool ok = 1; string error = 2; }
+
+message IndexBatchRequest {
+  repeated IndexRequest docs = 1;
+}
+message IndexBatchResponse {
+  int32 indexed = 1;
+  int32 failed = 2;
+}
+
+message KeywordQuery {
+  repeated string terms = 1;
+  int32 top_k = 2;
+}
+message VectorQuery {
+  repeated float vector = 1;
+  int32 top_k = 2;
+}
+message ScoredDoc {
+  string doc_id = 1;
+  float score = 2;
+}
+message ShardResults {
+  repeated ScoredDoc docs = 1;
+  int32 shard_id = 2;
+  int64 latency_us = 3;
+}
+
+message DFRequest {}
+message DFResponse {
+  // term -> local document frequency
+  map<string, int32> doc_frequencies = 1;
+  int32 num_docs = 2;
+}
+message IDFUpdate {
+  // term -> global idf weight (log((N+1)/(df+1))+1)
+  map<string, float> idf = 1;
+  int32 total_docs = 2;
+  // The SVD projection matrix (flattened row-major, shape = dim x vocab_size)
+  // Sent so every worker can project local TF-IDF vectors consistently.
+  repeated float svd_components = 3;
+  int32 svd_dim = 4;
+  int32 svd_vocab_size = 5;
+  // Vocabulary order matching svd_components columns
+  repeated string vocab = 6;
+}
+
+message BuildRequest {
+  int32 dimension = 1;
+  // Optional: rebuild even if already built
+  bool force = 2;
+}
+
+message WorkerStats {
+  int32 num_docs = 1;
+  int32 vocab_size = 2;
+  int32 shard_id = 3;
+  bool vector_index_ready = 4;
+  int64 index_bytes = 5;
+}

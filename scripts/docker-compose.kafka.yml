@@ -1,0 +1,45 @@
+# Single-broker Kafka for the cluster. Run on VM0 (or dedicated VM).
+# Uses KRaft (no Zookeeper needed).
+services:
+  kafka:
+    image: bitnami/kafka:3.7
+    container_name: search-kafka
+    ports:
+      - "9092:9092"
+      - "9093:9093"
+    environment:
+      # KRaft settings
+      KAFKA_CFG_NODE_ID: "1"
+      KAFKA_CFG_PROCESS_ROLES: "controller,broker"
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      # Listeners — adjust ADVERTISED to your VM0 private IP!
+      KAFKA_CFG_LISTENERS: "PLAINTEXT://:9092,CONTROLLER://:9093"
+      KAFKA_CFG_ADVERTISED_LISTENERS: "PLAINTEXT://KAFKA_ADVERTISED_HOST:9092"
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT"
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_CFG_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+      # Topic defaults
+      KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_CFG_NUM_PARTITIONS: "3"
+      KAFKA_CFG_DEFAULT_REPLICATION_FACTOR: "1"
+      ALLOW_PLAINTEXT_LISTENER: "yes"
+      # Storage
+      KAFKA_KRAFT_CLUSTER_ID: "abcdefghijklmnopqrstuv"
+    volumes:
+      - kafka-data:/bitnami/kafka
+
+  # Optional: topic creator runs once then exits
+  topic-init:
+    image: bitnami/kafka:3.7
+    depends_on:
+      - kafka
+    command: >
+      bash -c "
+        sleep 10 &&
+        kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists
+        --topic documents --partitions 3 --replication-factor 1 &&
+        echo 'Topic documents created'
+      "
+
+volumes:
+  kafka-data: {}
